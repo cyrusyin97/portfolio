@@ -1,0 +1,142 @@
+.gallery {
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-1);
+  box-shadow: 0 40px 120px rgb(0 0 0 / 0.5);
+}
+.gallery__stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #1a120c;
+  overflow: hidden;
+}
+.gallery__stage > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.03);
+  transition:
+    opacity 0.8s ease,
+    transform 6s linear;
+}
+.gallery__stage > img.is-on {
+  opacity: 1;
+  transform: scale(1);
+}
+.gallery__hud {
+  position: absolute;
+  inset: auto 14px 12px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: rgb(255 255 255 / 0.75);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
+  pointer-events: none;
+}
+.gallery__nav {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: rgb(8 9 11 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  color: #fff;
+  font-size: 16px;
+  opacity: 0;
+  transition:
+    opacity 0.25s,
+    transform 0.35s var(--ease-out),
+    background 0.2s;
+}
+.gallery__nav--prev {
+  left: 14px;
+  transform: translateX(-8px);
+}
+.gallery__nav--next {
+  right: 14px;
+  transform: translateX(8px);
+}
+.gallery:hover .gallery__nav,
+.gallery__nav:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+.gallery__nav:hover {
+  background: var(--p-accent, var(--accent));
+  color: #000;
+}
+@media (hover: none) {
+  .gallery__nav {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gallery__foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 28px;
+  align-items: center;
+  padding: 16px 18px;
+  border-top: 1px solid var(--line);
+}
+.gallery__caption {
+  color: var(--fg-2);
+  font-size: 14.5px;
+  line-height: 1.5;
+  animation: flow-desc 0.4s var(--ease-out);
+}
+.gallery__thumbs {
+  display: flex;
+  gap: 6px;
+}
+.gallery__thumbs button {
+  position: relative;
+  width: 64px;
+  height: 36px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  opacity: 0.5;
+  transition:
+    opacity 0.2s,
+    border-color 0.2s;
+}
+.gallery__thumbs button:hover,
+.gallery__thumbs button.is-on {
+  opacity: 1;
+}
+.gallery__thumbs button.is-on {
+  border-color: var(--p-accent, var(--accent));
+}
+.gallery__thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery__thumbs i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--p-accent, var(--accent));
+  transform-origin: 0 50%;
+  animation: lab-progress linear both;
+  transform: scaleX(0);
+}
+@media (max-width: 760px) {
+  .gallery__foot {
+    grid-template-columns: 1fr;
+  }
+  .gallery__thumbs button {
+    flex: 1;
+    width: auto;
+  }
+}
