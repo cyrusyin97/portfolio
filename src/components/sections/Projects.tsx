@@ -196,7 +196,7 @@ export function Projects() {
   const indexRef = useReveal<HTMLDivElement>();
 
   return (
-    <section className={`section projects${open ? '' : ' is-collapsed'}`} id="projects" data-c="Projects">
+    <section className={`section projects${open ? '' : ' is-collapsed'}`} id="projects" tabIndex={-1} data-c="Projects">
       <div className="wrap">
         <SectionHead index="04" title="Projects" note={l(PROJECT_UI.note)} fold={{ id: 'projects', open, onToggle: toggle }} />
 

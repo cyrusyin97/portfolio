@@ -13,7 +13,7 @@ export function Skills() {
   const gridRef = useReveal<HTMLDivElement>();
 
   return (
-    <section className={`section skills${open ? '' : ' is-collapsed'}`} id="skills" data-c="Skills">
+    <section className={`section skills${open ? '' : ' is-collapsed'}`} id="skills" tabIndex={-1} data-c="Skills">
       <div className="wrap">
         <SectionHead index="03" title="Skills" note={l(SKILLS_UI.note)} fold={{ id: 'skills', open, onToggle: toggle }} />
 

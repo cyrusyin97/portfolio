@@ -13,7 +13,7 @@ export function Profile() {
   const sheetRef = useReveal<HTMLElement>();
 
   return (
-    <section className={`section profile${open ? '' : ' is-collapsed'}`} id="profile" data-c="Profile">
+    <section className={`section profile${open ? '' : ' is-collapsed'}`} id="profile" tabIndex={-1} data-c="Profile">
       <div className="wrap">
         <SectionHead index="01" title="Profile" note={l(PROFILE.note)} fold={{ id: 'profile', open, onToggle: toggle }} />
 

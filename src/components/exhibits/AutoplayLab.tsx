@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { EXPERIENCE } from '../../content/profile';
 import { useI18n } from '../../i18n';
@@ -53,6 +53,8 @@ export function AutoplayLab() {
   const cardRefs = useRef(new Map<string, HTMLElement>());
   const activeRef = useRef<string | null>(null);
   const logKey = useRef(0);
+  const thresholdId = useId();
+  const autoId = useId();
 
   const [waterfall, setWaterfall] = useState(true);
   const [threshold, setThreshold] = useState(0.6);
@@ -134,6 +136,8 @@ export function AutoplayLab() {
     };
     scroller.addEventListener('pointerenter', pause);
     scroller.addEventListener('pointerleave', resume);
+    scroller.addEventListener('focusin', pause);
+    scroller.addEventListener('focusout', resume);
     scroller.addEventListener('touchstart', pause, { passive: true });
     scroller.addEventListener('touchend', resume);
     raf = requestAnimationFrame(tick);
@@ -141,6 +145,8 @@ export function AutoplayLab() {
       cancelAnimationFrame(raf);
       scroller.removeEventListener('pointerenter', pause);
       scroller.removeEventListener('pointerleave', resume);
+      scroller.removeEventListener('focusin', pause);
+      scroller.removeEventListener('focusout', resume);
       scroller.removeEventListener('touchstart', pause);
       scroller.removeEventListener('touchend', resume);
     };
@@ -161,7 +167,7 @@ export function AutoplayLab() {
       <div className="lab__body">
         <div className="lab__phone">
           <div className="lab__notch" aria-hidden="true" />
-          <div className="lab__screen" ref={scrollerRef} tabIndex={0} aria-label={l(copy.title)}>
+          <div className="lab__screen" ref={scrollerRef} role="region" tabIndex={0} aria-label={l(copy.title)}>
             <div className="lab__feed">
               {columns.map((column, columnIndex) => (
                 <div className="lab__col" key={columnIndex}>
@@ -226,23 +232,36 @@ export function AutoplayLab() {
                 </button>
               </div>
             </div>
-            <label className="lab__control">
-              <span className="mono">
+            <div className="lab__control">
+              <label className="mono" htmlFor={thresholdId}>
                 {l(copy.threshold)} · {Math.round(threshold * 100)}%
-              </span>
+              </label>
               <input
+                id={thresholdId}
                 type="range"
                 min={30}
                 max={100}
                 step={5}
                 value={Math.round(threshold * 100)}
+                aria-valuetext={`${Math.round(threshold * 100)}%`}
+                style={{ ['--slider-progress' as string]: `${((Math.round(threshold * 100) - 30) / 70) * 100}%` }}
                 onChange={(event) => setThreshold(Number(event.target.value) / 100)}
               />
-            </label>
-            <label className="lab__control lab__control--row">
-              <span className="mono">{l(copy.autoScroll)}</span>
-              <input type="checkbox" className="lab__switch" checked={auto} onChange={(event) => setAuto(event.target.checked)} />
-            </label>
+            </div>
+            <div className="lab__control lab__control--row">
+              <label className="mono" htmlFor={autoId}>
+                {l(copy.autoScroll)}
+              </label>
+              <input
+                id={autoId}
+                type="checkbox"
+                role="switch"
+                className="lab__switch"
+                checked={auto}
+                onChange={(event) => setAuto(event.target.checked)}
+                {...({ switch: '' } as Record<string, string>)}
+              />
+            </div>
           </div>
 
           <div className="lab__log">

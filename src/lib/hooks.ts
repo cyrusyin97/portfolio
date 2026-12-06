@@ -66,13 +66,22 @@ export function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-/** Measured animation-frame cadence, refreshed twice a second. This is the real number, not decoration. */
+/** Measured animation-frame cadence, refreshed twice a second. Pauses when hidden or on narrow screens where the readout is not shown. */
 export function useFps(): number {
   const [fps, setFps] = useState(60);
   useEffect(() => {
+    const visibleQuery = window.matchMedia('(min-width: 561px)');
     let frames = 0;
     let windowStart = performance.now();
     let raf = 0;
+
+    const stop = () => {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+
     const tick = (now: number) => {
       frames += 1;
       const elapsed = now - windowStart;
@@ -83,16 +92,45 @@ export function useFps(): number {
       }
       raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+
+    const sync = () => {
+      if (!document.hidden && visibleQuery.matches) {
+        if (!raf) {
+          frames = 0;
+          windowStart = performance.now();
+          raf = requestAnimationFrame(tick);
+        }
+      } else {
+        stop();
+      }
+    };
+
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    visibleQuery.addEventListener('change', sync);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', sync);
+      visibleQuery.removeEventListener('change', sync);
+    };
   }, []);
   return fps;
 }
 
-/** The id of the section currently crossing the middle of the viewport. */
+/** The id of the section currently crossing the middle of the viewport. Uses native CSS scroll-target-group where supported, falling back to IntersectionObserver. */
 export function useActiveSection(ids: readonly string[]): string {
   const [active, setActive] = useState(ids[0] ?? '');
   useEffect(() => {
+    if (typeof CSS !== 'undefined' && CSS.supports('scroll-target-group: auto')) {
+      const sync = () => {
+        const current = document.querySelector<HTMLAnchorElement>('.bar__nav a:target-current');
+        const hash = current?.getAttribute('href')?.slice(1);
+        if (hash) setActive(hash);
+      };
+      sync();
+      document.addEventListener('scrollend', sync, { passive: true });
+      return () => document.removeEventListener('scrollend', sync);
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -137,11 +175,16 @@ const probes = new Map<string, Promise<boolean>>();
 function probe(url: string, timeoutMs: number): Promise<boolean> {
   let result = probes.get(url);
   if (!result) {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-    result = fetch(url, { mode: 'no-cors', cache: 'no-store', referrerPolicy: 'no-referrer', signal: controller.signal })
-      .then(() => true, () => false)
-      .finally(() => window.clearTimeout(timer));
+    result = fetch(url, {
+      mode: 'no-cors',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(timeoutMs),
+      priority: 'low',
+    } as RequestInit).then(
+      () => true,
+      () => false,
+    );
     probes.set(url, result);
   }
   return result;

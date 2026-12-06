@@ -180,8 +180,20 @@ export const FOLD_UI = {
   expandAll: { en: 'Expand all sections', zh: '展開全部區塊', zhHans: '展开全部板块' },
 } as const;
 
+/** Navigation and landmark labels. */
+export const NAV_UI = {
+  skipToContent: { en: 'Skip to main content', zh: '跳至主要內容', zhHans: '跳至主要内容' },
+  sections: { en: 'Sections', zh: '頁面章節', zhHans: '页面章节' },
+  backToTop: { en: 'Cyrus Yin, back to top', zh: 'Cyrus Yin，返回頂部', zhHans: 'Cyrus Yin，返回顶部' },
+  openMenu: { en: 'Menu & commands', zh: '選單與指令', zhHans: '菜单与命令' },
+  menuShort: { en: 'Menu', zh: '選單', zhHans: '菜单' },
+} as const;
+
 /** Command palette (⌘K) labels. */
 export const PALETTE_UI = {
+  title: { en: 'Command palette', zh: '指令面板', zhHans: '命令面板' },
+  searchLabel: { en: 'Search commands', zh: '搜尋指令', zhHans: '搜索命令' },
+  close: { en: 'Close', zh: '關閉', zhHans: '关闭' },
   goTo: { en: 'Go to', zh: '前往', zhHans: '前往' },
   projects: { en: 'Projects', zh: '專案', zhHans: '项目' },
   actions: { en: 'Actions', zh: '動作', zhHans: '操作' },

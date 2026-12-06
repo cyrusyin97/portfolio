@@ -1,9 +1,14 @@
+.skills:not(.is-collapsed) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 620px;
+}
 .skills__intro {
   max-width: 58ch;
   margin-bottom: 36px;
   color: var(--fg-2);
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .skills__grid {
@@ -27,20 +32,23 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px dashed var(--line);
-  font-size: clamp(19px, 1.9vw, 25px);
+  font-size: clamp(1.1875rem, 0.95rem + 1vw, 1.5625rem);
   font-weight: 600;
   letter-spacing: -0.015em;
   transition:
-    padding 0.35s var(--ease-out),
+    translate 0.35s var(--ease-out),
     color 0.2s;
 }
-.skills__item:last-child {
-  border-bottom: 0;
+.skills__item:not(:last-child) {
+  border-bottom: 1px dashed var(--line);
 }
 .skills__item:hover {
-  padding-left: 8px;
   color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skills__item:hover {
+    translate: 8px 0;
+  }
 }
 @media (max-width: 960px) {
   .skills__grid {

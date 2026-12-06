@@ -10,6 +10,8 @@ import { Backdrop } from './components/shell/Backdrop';
 import { CommandPalette } from './components/shell/CommandPalette';
 import { Inspector } from './components/shell/Inspector';
 import { StatusBar } from './components/shell/StatusBar';
+import { CONTACT, NAV_UI } from './content/profile';
+import { useI18n } from './i18n';
 import { installFoldNavigation } from './lib/fold';
 
 function isTyping(target: EventTarget | null): boolean {
@@ -17,6 +19,7 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 export function App() {
+  const { l } = useI18n();
   const [inspect, setInspect] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -50,9 +53,12 @@ export function App() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        {l(NAV_UI.skipToContent)}
+      </a>
       <Backdrop />
       <StatusBar inspect={inspect} onToggleInspect={toggleInspect} onOpenPalette={openPalette} />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <Hero />
         <Profile />
         <Experience />
@@ -60,6 +66,11 @@ export function App() {
         <Projects />
         <Contact />
       </main>
+      <footer className="wrap contact__foot mono" data-c="Footer">
+        <span>© {new Date().getFullYear()} Zhanghaoxiang (Cyrus) Yin</span>
+        <span>{l(CONTACT.footer)}</span>
+        <span className="contact__hint">{l(CONTACT.hint)}</span>
+      </footer>
       <Inspector active={inspect} />
       <CommandPalette open={paletteOpen} onClose={closePalette} inspect={inspect} onToggleInspect={toggleInspect} />
     </>

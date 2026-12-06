@@ -17,7 +17,7 @@ export function Experience() {
   const total = EXPERIENCE.roles.reduce((sum, role) => sum + role.months, 0);
 
   return (
-    <section className={`section exp${open ? '' : ' is-collapsed'}`} id="experience" data-c="Experience">
+    <section className={`section exp${open ? '' : ' is-collapsed'}`} id="experience" tabIndex={-1} data-c="Experience">
       <div className="wrap">
         <SectionHead index="02" title="Experience" note={l(EXPERIENCE.note)} fold={{ id: 'experience', open, onToggle: toggle }} />
 

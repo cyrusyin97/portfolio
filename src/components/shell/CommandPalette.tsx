@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { FOLD_UI, LINKS, PALETTE_UI, SECTIONS, SWITCH_TO } from '../../content/profile';
 import { PROJECTS } from '../../content/projects';
@@ -23,7 +23,8 @@ interface Command {
 
 function goTo(id: string) {
   revealTarget(id);
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const target = document.getElementById(id);
+  target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 
 /** ⌘K: jump to a section or project, open a link, or flip a setting from the keyboard. */
@@ -31,9 +32,10 @@ export function CommandPalette({ open, onClose, inspect, onToggleInspect }: Prop
   const { l, locale, setLocale } = useI18n();
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const restoreFocus = useRef<Element | null>(null);
+  const listId = useId();
 
   const commands = useMemo<Command[]>(() => {
     const nav = l(PALETTE_UI.goTo);
@@ -93,42 +95,67 @@ export function CommandPalette({ open, onClose, inspect, onToggleInspect }: Prop
     return commands.filter((command) => `${command.label} ${command.group} ${command.hint ?? ''}`.toLowerCase().includes(needle));
   }, [commands, query]);
 
+  // Sync the native modal <dialog> with React's open state.
   useEffect(() => {
-    if (!open) return;
-    restoreFocus.current = document.activeElement;
-    setQuery('');
-    setCursor(0);
-    const id = requestAnimationFrame(() => inputRef.current?.focus());
-    document.body.style.overflow = 'hidden';
-    return () => {
-      cancelAnimationFrame(id);
-      document.body.style.overflow = '';
-      if (restoreFocus.current instanceof HTMLElement) restoreFocus.current.focus({ preventScroll: true });
-    };
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open) {
+      setQuery('');
+      setCursor(0);
+      if (!dialog.open) dialog.showModal();
+      const id = requestAnimationFrame(() => inputRef.current?.focus());
+      return () => cancelAnimationFrame(id);
+    }
+    if (dialog.open) dialog.close();
   }, [open]);
+
+  // Fallback light-dismiss for browsers without native <dialog closedby="any"> (e.g. Safari).
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+    const outside = (event: PointerEvent) => {
+      const rect = dialog.getBoundingClientRect();
+      return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+    };
+    let pressedOutside = false;
+    const onDown = (event: PointerEvent) => {
+      pressedOutside = outside(event);
+    };
+    const onUp = (event: PointerEvent) => {
+      if (pressedOutside && outside(event) && dialog.open) dialog.close();
+      pressedOutside = false;
+    };
+    dialog.addEventListener('pointerdown', onDown);
+    dialog.addEventListener('pointerup', onUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', onDown);
+      dialog.removeEventListener('pointerup', onUp);
+    };
+  }, []);
 
   useEffect(() => {
     setCursor(0);
   }, [query]);
 
   useEffect(() => {
+    if (!open) return;
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
-  }, [cursor]);
+  }, [cursor, open]);
 
-  if (!open) return null;
+  const close = () => {
+    if (dialogRef.current?.open) dialogRef.current.close();
+    else onClose();
+  };
 
   const execute = (command: Command | undefined) => {
     if (!command) return;
-    onClose();
-    // Let the dialog unmount and body scrolling resume before acting.
+    close();
+    // Let the modal finish closing before scrolling or opening a new tab.
     requestAnimationFrame(() => command.run());
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      onClose();
-    } else if (event.key === 'ArrowDown') {
+    if (event.key === 'ArrowDown') {
       event.preventDefault();
       setCursor((index) => (results.length ? (index + 1) % results.length : 0));
     } else if (event.key === 'ArrowUp') {
@@ -136,52 +163,65 @@ export function CommandPalette({ open, onClose, inspect, onToggleInspect }: Prop
       setCursor((index) => (results.length ? (index - 1 + results.length) % results.length : 0));
     } else if (event.key === 'Enter') {
       event.preventDefault();
+      // Do not execute while confirming an IME candidate (including Safari's keyCode 229 fallback).
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
       execute(results[cursor]);
-    } else if (event.key === 'Tab') {
-      event.preventDefault(); // the input is the only focusable element; keep focus inside the dialog
     }
   };
 
   let lastGroup = '';
 
   return (
-    <div className="palette" onMouseDown={onClose}>
-      <div
-        className="palette__dialog crop"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Command palette"
-        onMouseDown={(event) => event.stopPropagation()}
-        onKeyDown={onKeyDown}
-      >
-        <div className="palette__input-row">
-          <span className="palette__prompt" aria-hidden="true">
-            ›
-          </span>
-          <input
-            ref={inputRef}
-            className="palette__input"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={l(PALETTE_UI.placeholder)}
-            aria-label="Search commands"
-            aria-controls="palette-list"
-            aria-activedescendant={results[cursor] ? `cmd-${results[cursor]!.id}` : undefined}
-            role="combobox"
-            aria-expanded="true"
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <kbd className="palette__esc">esc</kbd>
-        </div>
-        <ul className="palette__list" id="palette-list" role="listbox" ref={listRef}>
-          {results.length === 0 ? <li className="palette__empty">{l(PALETTE_UI.empty)}</li> : null}
-          {results.map((command, index) => {
-            const header = command.group !== lastGroup ? command.group : null;
-            lastGroup = command.group;
-            return (
-              <li key={command.id} role="presentation">
-                {header ? <div className="palette__group">{header}</div> : null}
+    <dialog
+      ref={dialogRef}
+      className="palette__dialog crop"
+      aria-label={l(PALETTE_UI.title)}
+      onClose={onClose}
+      onKeyDown={onKeyDown}
+      {...({ closedby: 'any' } as Record<string, string>)}
+    >
+      <div className="palette__input-row">
+        <span className="palette__prompt" aria-hidden="true">
+          ›
+        </span>
+        <input
+          ref={inputRef}
+          className="palette__input"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={l(PALETTE_UI.placeholder)}
+          aria-label={l(PALETTE_UI.searchLabel)}
+          aria-controls={listId}
+          aria-activedescendant={results[cursor] ? `cmd-${results[cursor]!.id}` : undefined}
+          role="combobox"
+          aria-expanded={open}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          enterKeyHint="go"
+          spellCheck={false}
+          autoFocus
+        />
+        <kbd className="palette__esc" aria-hidden="true">
+          esc
+        </kbd>
+        <button type="button" className="palette__close" onClick={close} aria-label={l(PALETTE_UI.close)} title={l(PALETTE_UI.close)}>
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <ul className="palette__list" id={listId} role="listbox" aria-label={l(PALETTE_UI.title)} ref={listRef}>
+        {results.length === 0 ? <li className="palette__empty">{l(PALETTE_UI.empty)}</li> : null}
+        {results.map((command, index) => {
+          const header = command.group !== lastGroup ? command.group : null;
+          lastGroup = command.group;
+          return (
+            <Fragment key={command.id}>
+              {header ? (
+                <li className="palette__group" role="presentation" aria-hidden="true">
+                  {header}
+                </li>
+              ) : null}
+              <li role="presentation">
                 <div
                   id={`cmd-${command.id}`}
                   role="option"
@@ -194,19 +234,19 @@ export function CommandPalette({ open, onClose, inspect, onToggleInspect }: Prop
                   {command.hint ? <span className="palette__hint">{command.hint}</span> : null}
                 </div>
               </li>
-            );
-          })}
-        </ul>
-        <div className="palette__foot">
-          <span>
-            <kbd>↑</kbd>
-            <kbd>↓</kbd> {l(PALETTE_UI.navigate)}
-          </span>
-          <span>
-            <kbd>↵</kbd> {l(PALETTE_UI.run)}
-          </span>
-        </div>
+            </Fragment>
+          );
+        })}
+      </ul>
+      <div className="palette__foot">
+        <span>
+          <kbd>↑</kbd>
+          <kbd>↓</kbd> {l(PALETTE_UI.navigate)}
+        </span>
+        <span>
+          <kbd>↵</kbd> {l(PALETTE_UI.run)}
+        </span>
       </div>
-    </div>
+    </dialog>
   );
 }

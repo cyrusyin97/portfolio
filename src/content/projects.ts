@@ -460,6 +460,12 @@ export const PROJECT_UI = {
   gallery: {
     title: { en: 'Screenshots', zh: '截圖', zhHans: '截图' },
     of: { en: 'of', zh: '/', zhHans: '/' },
+    prev: { en: 'Previous screenshot', zh: '上一張截圖', zhHans: '上一张截图' },
+    next: { en: 'Next screenshot', zh: '下一張截圖', zhHans: '下一张截图' },
+    pause: { en: 'Pause slideshow', zh: '暫停輪播', zhHans: '暂停轮播' },
+    play: { en: 'Play slideshow', zh: '播放輪播', zhHans: '播放轮播' },
+    slide: { en: 'Screenshot', zh: '截圖', zhHans: '截图' },
+    chooseSlide: { en: 'Choose a screenshot', zh: '選擇截圖', zhHans: '选择截图' },
   },
   polaris: {
     playTitle: { en: 'Play it here', zh: '在這裡玩玩看', zhHans: '在这里试玩' },

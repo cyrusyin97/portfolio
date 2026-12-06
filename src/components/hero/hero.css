@@ -27,21 +27,20 @@
   align-items: center;
   gap: 10px 22px;
   margin-bottom: clamp(18px, 3vh, 34px);
-  animation: hero-fade 1s 0.1s both;
 }
 .hero__avail {
   display: inline-flex;
   align-items: center;
   gap: 9px;
   padding: 5px 12px 5px 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border: 1px solid color-mix(in oklab, var(--accent) 45%, transparent);
   border-radius: 999px;
   color: var(--accent);
 }
 
 /* The name is set in a variable font and animates along its width and weight axes. */
 .hero__name {
-  font-size: clamp(64px, 11.4vw, 190px);
+  font-size: clamp(4rem, 2.2rem + 8vw, 10rem);
   line-height: 0.8;
   letter-spacing: -0.045em;
   font-weight: 900;
@@ -63,8 +62,6 @@
     'wdth' 125,
     'wght' 900;
   transition: color 0.3s;
-  animation: hero-letter 1.25s var(--ease-out) both;
-  animation-delay: calc(var(--i) * 70ms + 120ms);
   cursor: default;
 }
 /* Hover changes colour only; the letter keeps its width and weight. */
@@ -74,7 +71,7 @@
 @keyframes hero-letter {
   from {
     opacity: 0;
-    transform: translateY(0.35em);
+    translate: 0 0.35em;
     font-variation-settings:
       'wdth' 62,
       'wght' 100;
@@ -88,7 +85,6 @@
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--accent);
-  animation: hero-fade 1s 0.9s both;
 }
 :lang(zh) .hero__aside {
   font-size: 0.17em;
@@ -99,18 +95,17 @@
 
 .hero__role {
   margin-top: clamp(22px, 3.4vh, 40px);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--fg);
-  animation: hero-fade 1s 0.75s both;
 }
 .hero__lede {
   margin-top: 14px;
   max-width: 34ch;
-  font-size: clamp(18px, 1.75vw, 25px);
+  font-size: clamp(1.125rem, 0.95rem + 0.8vw, 1.5625rem);
   line-height: 1.38;
   letter-spacing: -0.01em;
   color: var(--fg-2);
-  animation: hero-fade 1s 0.9s both;
+  text-wrap: pretty;
 }
 :lang(zh) .hero__lede {
   max-width: 22em;
@@ -121,12 +116,32 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: clamp(22px, 3.6vh, 38px);
-  animation: hero-fade 1s 1.05s both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero__eyebrow {
+    animation: hero-fade 1s 0.1s both;
+  }
+  .hero__ch {
+    animation: hero-letter 1.25s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 70ms + 120ms);
+  }
+  .hero__aside {
+    animation: hero-fade 1s 0.9s both;
+  }
+  .hero__role {
+    animation: hero-fade 1s 0.75s both;
+  }
+  .hero__lede {
+    animation: hero-fade 1s 0.9s both;
+  }
+  .hero__cta {
+    animation: hero-fade 1s 1.05s both;
+  }
 }
 @keyframes hero-fade {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    translate: 0 14px;
   }
 }
 
@@ -338,7 +353,11 @@
   width: 100%;
   background: var(--accent);
   transform-origin: 0 50%;
-  animation: xp-progress 2.4s linear both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xp-card__bar {
+    animation: xp-progress 2.4s linear both;
+  }
 }
 @keyframes xp-progress {
   from {
@@ -391,7 +410,11 @@
 }
 .xp-code i.is-hot {
   background: rgb(164 136 255 / 0.85);
-  animation: xp-blink 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xp-code i.is-hot {
+    animation: xp-blink 2.4s ease-in-out infinite;
+  }
 }
 .xp-code b {
   font-family: var(--font-mono);
@@ -442,7 +465,11 @@
 .hero__ticker-track {
   display: flex;
   width: max-content;
-  animation: marquee 48s linear infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero__ticker-track {
+    animation: marquee 48s linear infinite;
+  }
 }
 .hero__ticker-track span {
   display: inline-flex;
@@ -479,7 +506,7 @@
     align-items: start;
   }
   .hero__name {
-    font-size: clamp(56px, 18.6vw, 170px);
+    font-size: clamp(3.5rem, 1.5rem + 12vw, 8.75rem);
   }
   .hero__stage {
     min-height: 500px;

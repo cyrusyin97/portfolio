@@ -33,6 +33,7 @@
   z-index: 5;
 }
 .pl-screen {
+  color-scheme: light;
   position: relative;
   width: 100%;
   height: 100%;
@@ -376,7 +377,7 @@
   color: #4a6b00;
 }
 .pl-status.is-bad {
-  color: var(--coral);
+  color: #b8321b;
 }
 .pl-end {
   display: flex;
@@ -410,5 +411,14 @@
   to {
     transform: rotate(var(--a)) translateX(118px) scale(1);
     opacity: 0;
+  }
+}
+@media (forced-colors: active) {
+  .pl-rail i {
+    background: Highlight;
+  }
+  .pl-dots i.is-done,
+  .pl-dots i.is-now {
+    background: Highlight;
   }
 }

@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
-import { PALETTE_UI, SECTIONS } from '../../content/profile';
+import { NAV_UI, PALETTE_UI, SECTIONS } from '../../content/profile';
 import { LOCALES, useI18n } from '../../i18n';
 import { useActiveSection, useFps } from '../../lib/hooks';
 import './statusbar.css';
 
 const SECTION_IDS = SECTIONS.map((section) => section.id);
+const NATIVE_SCROLLSPY = typeof CSS !== 'undefined' && CSS.supports('scroll-target-group: auto');
 
 interface Props {
   inspect: boolean;
@@ -13,14 +14,31 @@ interface Props {
   onOpenPalette: () => void;
 }
 
-function useScrollProgress(): number {
-  const [progress, setProgress] = useState(0);
+function detectMacPlatform(): boolean {
+  const uaPlatform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform;
+  return /mac|iphone|ipad|ipod/i.test(uaPlatform || navigator.userAgent);
+}
+
+/** The fixed top bar: part navigation, part build-status readout. */
+export function StatusBar({ inspect, onToggleInspect, onOpenPalette }: Props) {
+  const { l, locale, setLocale } = useI18n();
+  const active = useActiveSection(SECTION_IDS);
+  const fps = useFps();
+  const progressRef = useRef<HTMLDivElement>(null);
+  const isMac = detectMacPlatform();
+
+  // Fallback for browsers without CSS scroll-driven animations; writes directly to the bar without React re-renders.
   useEffect(() => {
+    const bar = progressRef.current;
+    if (!bar) return;
+    if (typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let raf = 0;
     const measure = () => {
       raf = 0;
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(max > 0 ? Math.min(1, window.scrollY / max) : 0);
+      const ratio = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      bar.style.transform = `scaleX(${ratio})`;
     };
     const onScroll = () => {
       raf ||= requestAnimationFrame(measure);
@@ -34,20 +52,10 @@ function useScrollProgress(): number {
       cancelAnimationFrame(raf);
     };
   }, []);
-  return progress;
-}
-
-/** The fixed top bar: part navigation, part build-status readout. */
-export function StatusBar({ inspect, onToggleInspect, onOpenPalette }: Props) {
-  const { l, locale, setLocale } = useI18n();
-  const active = useActiveSection(SECTION_IDS);
-  const fps = useFps();
-  const progress = useScrollProgress();
-  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
   return (
     <header className="bar" data-c="StatusBar">
-      <a className="bar__brand" href="#top" aria-label="Cyrus Yin, back to top">
+      <a className="bar__brand" href="#top" aria-label={l(NAV_UI.backToTop)}>
         <span className="bar__mark" aria-hidden="true">
           CY
         </span>
@@ -56,12 +64,12 @@ export function StatusBar({ inspect, onToggleInspect, onOpenPalette }: Props) {
         </span>
       </a>
 
-      <nav className="bar__nav" aria-label="Sections">
+      <nav className="bar__nav" aria-label={l(NAV_UI.sections)}>
         {SECTIONS.map((section) => (
           <a
             key={section.id}
             href={`#${section.id}`}
-            className={`bar__link${active === section.id ? ' is-active' : ''}`}
+            className={`bar__link${!NATIVE_SCROLLSPY && active === section.id ? ' is-active' : ''}`}
             aria-current={active === section.id ? 'true' : undefined}
           >
             <span className="bar__link-idx">{section.index}</span>
@@ -103,13 +111,14 @@ export function StatusBar({ inspect, onToggleInspect, onOpenPalette }: Props) {
             </button>
           ))}
         </div>
-        <button type="button" className="bar__btn bar__btn--kbd" onClick={onOpenPalette} title="Command palette" aria-label="Open command palette">
-          <kbd>{isMac ? '⌘' : 'Ctrl'}</kbd>
-          <kbd>K</kbd>
+        <button type="button" className="bar__btn bar__btn--kbd" onClick={onOpenPalette} title={l(NAV_UI.openMenu)} aria-label={l(NAV_UI.openMenu)}>
+          <span className="bar__menu-label">{l(NAV_UI.menuShort)}</span>
+          <kbd aria-hidden="true">{isMac ? '⌘' : 'Ctrl'}</kbd>
+          <kbd aria-hidden="true">K</kbd>
         </button>
       </div>
 
-      <div className="bar__progress" aria-hidden="true" style={{ transform: `scaleX(${progress})` }} />
+      <div className="bar__progress" ref={progressRef} aria-hidden="true" />
     </header>
   );
 }

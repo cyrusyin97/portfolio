@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { CONTACT, EDUCATION, LINKS } from '../../content/profile';
 import { useI18n } from '../../i18n';
@@ -11,22 +11,35 @@ import './contact.css';
 export function Contact() {
   const { l, locale } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const copyTimer = useRef(0);
+  const lastAnnounced = useRef('');
   const [open, toggle] = useFold('contact');
   const eduRef = useReveal<HTMLDivElement>();
   const ctaRef = useReveal<HTMLDivElement>();
 
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(LINKS.email);
+      window.clearTimeout(copyTimer.current);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      let message = l(CONTACT.copied);
+      if (message === lastAnnounced.current) message += '\u00A0';
+      lastAnnounced.current = message;
+      setAnnouncement(message);
+      copyTimer.current = window.setTimeout(() => {
+        setCopied(false);
+        setAnnouncement('');
+      }, 1800);
     } catch {
       window.location.href = `mailto:${LINKS.email}`;
     }
   };
 
   return (
-    <section className={`section contact${open ? '' : ' is-collapsed'}`} id="contact" data-c="Contact">
+    <section className={`section contact${open ? '' : ' is-collapsed'}`} id="contact" tabIndex={-1} data-c="Contact">
       <div className="wrap">
         <SectionHead index="05" title="Contact" note={l(CONTACT.note)} fold={{ id: 'contact', open, onToggle: toggle }} />
 
@@ -76,18 +89,12 @@ export function Contact() {
                 </a>
               ) : null}
             </div>
-            <span className="sr-only" aria-live="polite">
-              {copied ? l(CONTACT.copied) : ''}
+            <span className="sr-only" role="status" aria-live="polite">
+              {announcement}
             </span>
           </div>
         </Fold>
       </div>
-
-      <footer className="wrap contact__foot mono" data-c="Footer">
-        <span>© {new Date().getFullYear()} Zhanghaoxiang (Cyrus) Yin</span>
-        <span>{l(CONTACT.footer)}</span>
-        <span className="contact__hint">{l(CONTACT.hint)}</span>
-      </footer>
     </section>
   );
 }
